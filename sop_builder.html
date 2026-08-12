@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOP Builder - Assembly Procedure Tool</title>
+<style id="fallbackPrintStyle">
+@media print{ @page{size:letter;margin:14mm 15mm} }
+</style>
+<style>
+:root{
+  --bg:#f5f5f7; --card:#ffffff; --txt:#1d1d1f; --mut:#86868b; --hair:#d2d2d7; --hair2:#e8e8ed;
+  --blue:#0071e3; --blueh:#0077ed; --teal:#0e7c9c; --ok:#248a3d; --okbg:#e8f6ec;
+  --red:#d70015; --warn:#d70015; --caut:#c93400; --note:#0b6e99; --esd:#6d28d9;
+  --r:14px; --ri:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:14px;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--txt);border:1px solid var(--hair);border-radius:var(--ri);padding:7px 10px;background:#fff;width:100%;transition:box-shadow .15s,border-color .15s}
+textarea{resize:vertical;min-height:60px;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3.5px rgba(0,113,227,.22)}
+label{font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:4px}
+
+/* ===== App chrome ===== */
+#app{display:flex;flex-direction:column;height:100vh}
+#topbar{background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.08);display:flex;align-items:center;gap:12px;padding:8px 18px;flex:none;z-index:20}
+#topbar img.logo{height:28px;display:block}
+#topbar .sub{font-size:12.5px;color:var(--mut);border-left:1px solid var(--hair);padding-left:12px;font-weight:500}
+#topbar .grow{flex:1}
+.tbtn{background:#fff;color:var(--txt);border:1px solid var(--hair);border-radius:980px;padding:6px 14px;font-size:12.5px;font-weight:500;transition:background .15s}
+.tbtn:hover{background:#f0f0f2}
+.tbtn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.tbtn.primary:hover{background:var(--blueh)}
+#body{display:flex;flex:1;min-height:0}
+
+/* ===== Sidebar ===== */
+#side{width:305px;flex:none;background:#fbfbfd;border-right:1px solid var(--hair2);display:flex;flex-direction:column}
+#side .shead{padding:10px 12px;border-bottom:1px solid var(--hair2);display:flex;gap:8px}
+#side .shead button{flex:1;font-size:12.5px;padding:7px;border-radius:980px;border:1px solid var(--hair);background:#fff;font-weight:500;color:var(--txt)}
+#side .shead button:hover{background:#f0f0f2}
+#tree{overflow-y:auto;flex:1;padding:10px}
+.navdoc{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:var(--ri);border:1px solid var(--hair2);background:#fff;font-weight:600;color:var(--txt);margin-bottom:10px;font-size:12.5px}
+.navdoc.sel,.stepitem.sel{background:rgba(0,113,227,.09);border-color:rgba(0,113,227,.4)}
+.navdoc.sel{color:var(--blue)}
+.sect{margin-bottom:12px}
+.secthead{display:flex;align-items:center;gap:6px;padding:5px 6px;background:#f0f0f3;border-radius:var(--ri);margin-bottom:4px}
+.secthead .num{font-weight:700;color:var(--teal);font-size:12px;min-width:14px;text-align:center}
+.secthead input{border:none;background:transparent;font-weight:600;font-size:12.5px;padding:2px 4px;box-shadow:none}
+.secthead input:focus{background:#fff;box-shadow:0 0 0 3px rgba(0,113,227,.2)}
+.iconb{border:none;background:transparent;color:var(--mut);font-size:12px;padding:2px 5px;border-radius:6px;line-height:1}
+.iconb:hover{background:#e2e2e7;color:var(--txt)}
+.stepitem{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:6px 8px 6px 12px;border-radius:var(--ri);border:1px solid transparent;background:transparent;font-size:12.5px;color:var(--txt);margin-bottom:1px}
+.stepitem:hover{background:#f0f0f3}
+.stepitem .sn{font-weight:600;color:var(--teal);flex:none;font-variant-numeric:tabular-nums}
+.stepitem .st{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stepitem .done{color:var(--ok);flex:none;font-size:11px}
+.addstep{display:block;width:100%;text-align:left;padding:4px 12px;font-size:12px;color:var(--blue);background:none;border:none;font-weight:500}
+.addstep:hover{text-decoration:underline}
+#resizer{width:5px;flex:none;cursor:col-resize;background:transparent;transition:background .15s}
+#resizer:hover,#resizer.active{background:rgba(0,113,227,.35)}
+.stepitem.dragover{box-shadow:inset 0 2.5px 0 var(--blue)}
+.sect.dragover{outline:2px dashed rgba(0,113,227,.5);outline-offset:2px;border-radius:var(--ri)}
+.stepitem[draggable=true]{cursor:grab}
+.bomcat{font-size:13px;font-weight:700;color:var(--txt);margin:2px 0 8px}
+.instr{display:flex;gap:7px;align-items:flex-start;padding:3px 0;border-radius:8px}
+.instr.dragover{box-shadow:inset 0 2.5px 0 var(--blue)}
+.ihandle{cursor:grab;color:#b6b6bb;user-select:none;padding:9px 2px 0 0;font-size:13px;line-height:1;letter-spacing:-2px;flex:none}
+.ihandle:hover{color:var(--blue)}
+.inum{font-weight:600;color:var(--teal);padding-top:8px;min-width:26px;text-align:right;font-variant-numeric:tabular-nums;flex:none;font-size:13px}
+.itext{flex:1;resize:none;overflow:hidden;min-height:36px;line-height:1.45}
+.instrhint{font-size:11.5px;color:var(--mut);margin-top:6px}
+.ctxmenu{position:fixed;z-index:300;background:rgba(255,255,255,.96);backdrop-filter:blur(20px);border:1px solid var(--hair);border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.2);padding:6px;min-width:190px}
+.ctxmenu button{display:block;width:100%;text-align:left;border:none;background:none;padding:8px 12px;border-radius:8px;font-size:13px;color:var(--txt)}
+.ctxmenu button:hover{background:rgba(0,113,227,.09)}
+.ctxmenu button.danger{color:var(--red)}
+.ctxmenu button.danger:hover{background:#fdf0f0}
+#ver{color:#b0b0b5;font-weight:400}
+.bomsteps{font-size:11px;color:var(--mut);line-height:1.4}
+.qtyro{font-weight:600;color:var(--txt);text-align:center;display:block;font-variant-numeric:tabular-nums}
+
+/* ===== Main panel ===== */
+#main{flex:1;overflow-y:auto;padding:20px 26px}
+.card{background:var(--card);border:1px solid rgba(0,0,0,.06);border-radius:var(--r);padding:18px;margin-bottom:14px;max-width:980px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h3{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px;font-weight:600}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:1fr 1fr 1fr 1fr}
+.stephdr{display:flex;align-items:center;gap:10px;max-width:980px;margin-bottom:12px}
+.stephdr .big{font-size:22px;font-weight:700;color:var(--txt);letter-spacing:-.01em}
+.stephdr .grow{flex:1}
+.dngr{color:var(--red);background:#fff;border:1px solid var(--hair);border-radius:980px;padding:6px 13px;font-size:12.5px;font-weight:500}
+.dngr:hover{background:#fdf0f0}
+.movb{border:1px solid var(--hair);background:#fff;border-radius:980px;padding:6px 11px;font-size:12px;color:var(--txt);font-weight:600}
+.movb:hover{background:#f0f0f2}
+table.etab{width:100%;border-collapse:collapse}
+table.etab th{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);text-align:left;padding:4px 6px;border-bottom:1px solid var(--hair2);font-weight:600}
+table.etab td{padding:3px 4px;vertical-align:middle}
+table.etab input,table.etab select{padding:6px 8px;font-size:13px;border-radius:8px}
+.rowdel{border:none;background:none;color:var(--red);font-size:13px;padding:2px 7px;border-radius:6px}
+.rowdel:hover{background:#fdf0f0}
+.addrow{margin-top:8px;border:none;background:rgba(0,113,227,.08);color:var(--blue);border-radius:980px;padding:6px 14px;font-size:12.5px;font-weight:500}
+.addrow:hover{background:rgba(0,113,227,.15)}
+.ppewrap{display:flex;flex-wrap:wrap;gap:8px}
+.ppechip{display:flex;align-items:center;gap:6px;border:1px solid var(--hair);border-radius:980px;padding:6px 13px;font-size:12.5px;cursor:pointer;user-select:none;background:#fff;transition:all .12s}
+.ppechip input{width:auto;accent-color:var(--blue)}
+.ppechip.on{background:rgba(0,113,227,.1);border-color:rgba(0,113,227,.45);color:var(--blue);font-weight:600}
+.imgrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.imgslot{border:1.5px dashed var(--hair);border-radius:var(--r);min-height:185px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;position:relative;background:#fafafc;text-align:center;transition:border-color .15s,background .15s}
+.imgslot.armed{border-color:var(--blue);background:rgba(0,113,227,.05)}
+.imgslot img{max-width:100%;max-height:260px;border-radius:8px}
+.imgslot .slbl{font-weight:600;color:var(--txt);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.imgslot .hint{font-size:11.5px;color:var(--mut);line-height:1.5}
+.imgslot .btns{display:flex;gap:6px}
+.sbtn{border:1px solid var(--hair);background:#fff;border-radius:980px;padding:5px 12px;font-size:12px;font-weight:500;color:var(--txt)}
+.sbtn:hover{background:#f0f0f2}
+.warnrow{display:flex;gap:6px;margin-bottom:6px;align-items:flex-start}
+.warnrow select{width:130px;flex:none;font-weight:600}
+.sigbox{border:1px solid var(--hair2);border-radius:var(--r);padding:12px;background:#fafafc}
+.sigline{font-family:"Snell Roundhand","Segoe Script","Brush Script MT",cursive;font-size:21px;color:#123a63;min-height:30px;border-bottom:1px solid #b6c2cf;padding:2px 6px}
+.sigmeta{font-size:11px;color:var(--mut);margin-top:4px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 11px;border-radius:980px;background:rgba(14,124,156,.1);color:var(--teal)}
+.mut{color:var(--mut);font-size:12px}
+.flash{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(29,29,31,.92);backdrop-filter:blur(10px);color:#fff;padding:10px 20px;border-radius:980px;font-size:13px;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .25s;pointer-events:none}
+.flash.show{opacity:1}
+
+/* ===== Print document ===== */
+#printwrap{display:none}
+body.preview #app{display:none}
+body.preview #printwrap{display:block}
+#pbar{position:sticky;top:0;background:rgba(255,255,255,.85);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,0,0,.08);padding:9px 16px;display:flex;gap:10px;align-items:center;z-index:50}
+#pbar .note{font-size:12px;color:var(--mut)}
+#printdoc{max-width:8.5in;margin:0 auto;background:#fff;box-shadow:0 2px 24px rgba(0,0,0,.12);padding:.7in .75in;color:#111;font-size:12.5px;line-height:1.5}
+.p-cover{min-height:7.6in;display:flex;flex-direction:column}
+.p-cover img.plogo{width:250px;margin-bottom:14px}
+.p-cover .rule{height:3px;background:var(--teal);margin:6px 0 55px}
+.p-cover h1{font-size:30px;color:#1d1d1f;margin-bottom:8px;line-height:1.2;letter-spacing:-.01em}
+.p-cover .subt{font-size:16px;color:#56606a;margin-bottom:40px}
+.ptab{width:100%;border-collapse:collapse;margin:10px 0}
+.ptab th,.ptab td{border:1px solid #b9c2cb;padding:6px 9px;text-align:left;font-size:12px}
+.ptab th{background:#f2f4f6;color:#1d1d1f;text-transform:uppercase;font-size:10.5px;letter-spacing:.05em}
+.ptab tr{page-break-inside:avoid;break-inside:avoid}
+.p-conf{margin-top:auto;font-size:10px;color:#66707a;border-top:1px solid #ccd3da;padding-top:10px}
+.p-h2{font-size:17px;color:#1d1d1f;border-bottom:2.5px solid var(--teal);padding-bottom:4px;margin:26px 0 12px;text-transform:uppercase;letter-spacing:.05em;page-break-after:avoid;break-after:avoid}
+.p-sect{font-size:15px;font-weight:700;color:#fff;background:#1d1d1f;padding:8px 13px;margin:26px 0 12px;border-radius:6px;page-break-after:avoid;break-after:avoid}
+.p-step{border:1px solid #c3ccd4;border-radius:8px;margin-bottom:18px}
+.p-step-h{background:#f2f4f6;padding:8px 12px;display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #c3ccd4;border-radius:8px 8px 0 0;page-break-after:avoid;break-after:avoid}
+.p-step-h .n{font-weight:800;color:var(--teal);font-size:14px;flex:none}
+.p-step-h .t{font-weight:700;font-size:13.5px;flex:1}
+.p-step-h .d{font-size:11px;color:#56606a;flex:none}
+.p-step-b{padding:10px 12px}
+.p-meta{font-size:11px;color:#465059;margin-bottom:8px}
+.p-meta b{color:#1d1d1f}
+.p-warn{border-left:5px solid;padding:7px 10px;margin:6px 0;font-size:12px;border-radius:0 6px 6px 0;page-break-inside:avoid;break-inside:avoid}
+.p-warn b{letter-spacing:.05em}
+.p-warn.WARNING{border-color:#d70015;background:#fdf0ef;color:#7a1a14}
+.p-warn.CAUTION{border-color:#c93400;background:#fdf5e7;color:#6b3a00}
+.p-warn.NOTE{border-color:#0b6e99;background:#eef6fb;color:#0f4864}
+.p-warn.ESD{border-color:#6d28d9;background:#f3effc;color:#4c1d95}
+.p-desc{white-space:pre-wrap;margin:6px 0 8px}
+.p-imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.p-imgs.one{grid-template-columns:1fr}
+.p-fig{border:1px solid #ccd3da;border-radius:6px;padding:5px;text-align:center;page-break-inside:avoid}
+.p-fig img{max-width:100%;max-height:3.4in;border-radius:3px}
+.p-fig .cap{font-size:10.5px;color:#56606a;margin-top:4px;font-style:italic}
+.p-sub{font-size:11px;font-weight:800;color:var(--teal);text-transform:uppercase;letter-spacing:.06em;margin:9px 0 3px}
+.p-qc{border:1.5px solid #34a853;border-radius:6px;padding:8px 10px;margin-top:8px;background:#f2faf4;page-break-inside:avoid;break-inside:avoid}
+.p-qc .r{font-weight:800}
+.p-exec{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px;page-break-inside:avoid;break-inside:avoid}
+.p-sig{border:1px solid #ccd3da;border-radius:6px;padding:7px 10px}
+.p-sig .lab{font-size:10px;text-transform:uppercase;color:#56606a;letter-spacing:.05em}
+.p-sig .scr{font-family:"Snell Roundhand","Segoe Script","Brush Script MT",cursive;font-size:18px;color:#123a63;min-height:24px;border-bottom:1px solid #9fb0bf}
+.p-sig .tm{font-size:10px;color:#56606a;margin-top:2px}
+.pagebreak{page-break-before:always;break-before:page}
+.p-foot{margin-top:26px;border-top:1px solid #ccd3da;padding-top:8px;font-size:10px;color:#66707a;display:flex;justify-content:space-between}
+@media print{
+  body{background:#fff}
+  #pbar{display:none}
+  body:not(.paged) #printdoc{box-shadow:none;max-width:none;margin:0;padding:0}
+  body.paged .pagedjs_page{box-shadow:none;margin:0}
+}
+/* paged.js preview mode */
+body:not(.paged) .pghead{display:none}
+body.paged #printdoc{max-width:none;box-shadow:none;padding:0;background:transparent}
+.pagedjs_page{background:#fff;box-shadow:0 2px 18px rgba(0,0,0,.18);margin:0 auto 16px}
+.pghead img{height:22px}
+.covsig{font-family:"Snell Roundhand","Segoe Script","Brush Script MT",cursive;font-size:16px;color:#123a63}
+#side .shead button.sel{background:rgba(0,113,227,.1);border-color:rgba(0,113,227,.45);color:var(--blue);font-weight:600}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <img class="logo" id="logoTop" alt="" style="display:none"><span id="brandTxt" style="font-weight:700;font-size:15px;letter-spacing:.01em">SOP Builder</span>
+    <div class="sub">Assembly Procedure Builder <span id="ver"></span></div>
+    <div class="grow"></div>
+    <button class="tbtn" onclick="saveJSON()" title="Save the full project (steps + images) as a .json file">Save Project</button>
+    <button class="tbtn" onclick="document.getElementById('loadfile').click()">Import Project</button>
+    <button class="tbtn" onclick="exportXLSX()">Export Excel</button>
+    <button class="tbtn" onclick="document.getElementById('xlsxfile').click()">Import Excel</button>
+    <button class="tbtn primary" onclick="showPreview()">Preview / PDF</button>
+    <input type="file" id="loadfile" accept=".json,application/json" style="display:none" onchange="loadJSON(this)">
+    <input type="file" id="xlsxfile" accept=".xlsx" style="display:none" onchange="importXLSX(this)">
+  </div>
+  <div id="body">
+    <div id="side">
+      <div class="shead">
+        <button id="btnDoc" onclick="selectDoc()">Document</button>
+        <button id="btnBom" onclick="selectBOM()">BOM</button>
+        <button onclick="addSection()">+ Section</button>
+      </div>
+      <div id="tree"></div>
+    </div>
+    <div id="resizer" onmousedown="startResize(event)"></div>
+    <div id="main"></div>
+  </div>
+</div>
+
+<div id="printwrap">
+  <div id="pbar">
+    <button class="tbtn" onclick="hidePreview()">&#8592; Back to Editor</button>
+    <div style="flex:1"></div>
+    <div class="note">Choose "Save as PDF" in the print dialog</div>
+    <button class="tbtn primary" onclick="window.print()">Print / Save PDF</button>
+  </div>
+  <div id="printsrc" style="display:none"></div>
+  <div id="printdoc"></div>
+</div>
+
+<div class="flash" id="flash"></div>
+<div id="ctx" class="ctxmenu" style="display:none"></div>
+
+<script>
+const APP_VERSION = "0.10.0", APP_DATE = "2026-08-12";
+
+/* ================= CONSTANTS ================= */
+const PPE_OPTS = ["ESD Wrist Strap","Nitrile Gloves","Finger Cots","Safety Glasses","Cleanroom Smock","Hairnet / Beard Cover","Face Mask","ESD-safe Footwear"];
+const WARN_TYPES = ["WARNING","CAUTION","NOTE","ESD"];
+let uid = 1000;
+const nid = () => "id" + (uid++);
+
+function newStep(title){
+  return { id:nid(), title:title||"New Step", lines:[""], duration:{v:"",u:"min"}, parallel:"",
+    parts:[], tools:[], specs:[], ppe:["ESD Wrist Strap","Nitrile Gloves"], warnings:[],
+    qc:{criteria:"", result:"", remarks:"", images:[]},
+    images:{cad:null, real:null, extra:[]},
+    exec:{performedBy:"", start:"", end:"", opSign:null, verifiedBy:"", verSign:null} };
+}
+const PART_TYPES = ["Part","Fastener","Consumable","Input","Other"];
+const TOOL_TYPES = ["Tool","Consumable","Equipment"];
+const DUR_UNITS = ["min","hr","sec"];
+function guessType(pn, name){
+  const s = ((pn||"")+" "+(name||"")).toLowerCase();
+  if(/^m\d|m\d+x|shcs|csk|dowel|set screw|standoff|bolt|screw|fastener|nut|washer/.test(s)) return "Fastener";
+  if(/adhesive|tflex|thermal pad|epoxy|ipa|wipe|kapton tape/.test(s)) return "Consumable";
+  return "Part";
+}
+function parseDur(s){
+  if(s && typeof s==="object") return {v:s.v??"", u:DUR_UNITS.includes(s.u)?s.u:"min"};
+  const m = String(s||"").match(/(\d+(?:\.\d+)?)\s*(min|hr|h\b|sec|s\b)?/i);
+  let u = "min"; const um = (m&&m[2]||"").toLowerCase();
+  if(um.startsWith("h")) u = "hr"; else if(um.startsWith("s")) u = "sec";
+  return {v:m?m[1]:"", u};
+}
+function durText(st){ const d=st.duration; return (d&&d.v!=="")?d.v+" "+d.u:""; }
+function parseLines(text){
+  return String(text||"").split(/\r?\n/).map(l=>l.replace(/^\s*\d+[.)]\s*/,"").trim()).filter(Boolean);
+}
+function instrText(st){
+  return (st.lines||[]).filter(l=>l.trim()).map((l,i)=>(i+1)+". "+l.trim()).join("\n");
+}
+function migrate(d){
+  d.customPPE = d.customPPE||[];
+  d.meta.sigs = d.meta.sigs||{prepared:null,reviewed:null,approved:null};
+  d.meta.company=d.meta.company||""; d.meta.footerText=d.meta.footerText||"";
+  d.meta.confidential=d.meta.confidential||""; d.meta.logo=d.meta.logo||null;
+  /* keep the id counter above every existing id so new/duplicated items never collide */
+  (d.sections||[]).forEach(sc=>{
+    [sc.id, ...sc.steps.map(s=>s.id)].forEach(id=>{
+      const m=/^id(\d+)$/.exec(id||""); if(m) uid=Math.max(uid, +m[1]+1);
+    });
+  });
+  (d.sections||[]).forEach(sc=>sc.steps.forEach(st=>{
+    st.duration = parseDur(st.duration);
+    if(!Array.isArray(st.lines)) st.lines = parseLines(st.desc||"");
+    if(!st.lines.length) st.lines = [""];
+    delete st.desc;
+    st.parts = (st.parts||[]).map(p=>({
+      type: p.type||guessType(p.pn, p.name!==undefined?p.name:p.desc),
+      name: p.name!==undefined?p.name:(p.desc||""),
+      pn: p.pn||"", qty: p.qty||"", link: p.link||"" }));
+    st.specs = st.specs||[];
+    st.tools = (st.tools||[]).map(t=>({
+      type: t.type|| (/wipe|ipa|adhesive|swab|bag|mat\b/i.test(t.name||"")?"Consumable":"Tool"),
+      name: t.name||"", spec: t.spec||"", link: t.link||"" }));
+    st.qc = st.qc||{}; st.qc.images = st.qc.images||[];
+    st.images.extra = st.images.extra||[];
+  }));
+  return d;
+}
+function newSection(title){ return { id:nid(), title:title||"New Section", steps:[] }; }
+
+/* ================= STATE ================= */
+function blankState(){
+  const today=new Date().toISOString().slice(0,10);
+  return {
+    meta:{ title:"Assembly Procedure", subtitle:"", docNo:"", rev:"A", date:today,
+      program:"", site:"", preparedBy:"", reviewedBy:"", approvedBy:"",
+      company:"", footerText:"", confidential:"", logo:null,
+      scope:"", generalNotes:"",
+      sigs:{prepared:null,reviewed:null,approved:null} },
+    revHistory:[ {rev:"A", date:today, desc:"Initial release", author:""} ],
+    customPPE:[],
+    sections:[]
+  };
+}
+let state = blankState();
+
+let sel = {type:"doc", sectId:null, stepId:null};
+let armedSlot = null;
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+function esc(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+function flash(msg){ const f=$("flash"); f.textContent=msg; f.classList.add("show"); clearTimeout(f._t); f._t=setTimeout(()=>f.classList.remove("show"),2600); }
+function findSect(id){ return state.sections.find(s=>s.id===id); }
+function S(){ const sc=findSect(sel.sectId); return sc ? sc.steps.find(st=>st.id===sel.stepId) : null; }
+function stepNo(sect, step){ const si=state.sections.indexOf(sect), pi=sect.steps.indexOf(step); return (si+1)+"."+(pi+1); }
+function nowLocal(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+function fmtDT(v){ if(!v) return "-"; try{ return new Date(v).toLocaleString([], {year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});}catch(e){return v;} }
+
+/* ================= SIDEBAR ================= */
+function renderTree(){
+  $("btnDoc").classList.toggle("sel", sel.type==="doc");
+  $("btnBom").classList.toggle("sel", sel.type==="bom");
+  let h = "";
+  state.sections.forEach((sc,si)=>{
+    h += `<div class="sect" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="dropOnSection(event,'${sc.id}')"><div class="secthead" oncontextmenu="openCtx(event,'sect','${sc.id}')" title="Right click to duplicate or delete">
+      <span class="num">${si+1}</span>
+      <input value="${esc(sc.title)}" oninput="findSect('${sc.id}').title=this.value" onchange="renderAll()">
+      <button class="iconb" title="Move up" onclick="moveSection('${sc.id}',-1)">&#9650;</button>
+      <button class="iconb" title="Move down" onclick="moveSection('${sc.id}',1)">&#9660;</button>
+      <button class="iconb" title="Delete section" onclick="delSection('${sc.id}')">&#10005;</button>
+    </div>`;
+    sc.steps.forEach(st=>{
+      const signed = st.exec.opSign ? `<span class="done">&#10003;</span>` : "";
+      h += `<button class="stepitem ${sel.stepId===st.id?'sel':''}" draggable="true"
+        ondragstart="dragStart(event,'${sc.id}','${st.id}')"
+        ondragover="event.preventDefault();event.stopPropagation();this.classList.add('dragover')"
+        ondragleave="this.classList.remove('dragover')"
+        ondrop="dropOnStep(event,'${sc.id}','${st.id}')"
+        oncontextmenu="openCtx(event,'step','${sc.id}','${st.id}')"
+        onclick="selectStep('${sc.id}','${st.id}')">
+        <span class="sn">${stepNo(sc,st)}</span><span class="st">${esc(st.title)}</span>${signed}</button>`;
+    });
+    h += `<button class="addstep" onclick="addStep('${sc.id}')">+ Add step</button></div>`;
+  });
+  if(!state.sections.length){
+    h += `<div class="mut" style="padding:12px 10px;line-height:1.6">This project is empty.<br><br>
+      Click <b>+ Section</b> above to start a new procedure, or use <b>Import Project</b> in the top bar to open an existing .json project file.</div>`;
+  }
+  $("tree").innerHTML = h;
+}
+function addSection(){ const sc=newSection(); state.sections.push(sc); renderAll(); }
+function delSection(id){ const sc=findSect(id); if(!confirm(`Delete section "${sc.title}" and its ${sc.steps.length} step(s)?`))return; pushHistory(); state.sections=state.sections.filter(s=>s.id!==id); if(sel.sectId===id) selectDoc(); else renderAll(); }
+function moveSection(id,d){ const i=state.sections.findIndex(s=>s.id===id), j=i+d; if(j<0||j>=state.sections.length)return; [state.sections[i],state.sections[j]]=[state.sections[j],state.sections[i]]; renderAll(); }
+function addStep(sectId){ const sc=findSect(sectId); const st=newStep(); sc.steps.push(st); selectStep(sectId, st.id); }
+function selectDoc(){ sel={type:"doc",sectId:null,stepId:null}; renderAll(); }
+function selectBOM(){ sel={type:"bom",sectId:null,stepId:null}; renderAll(); $("main").scrollTop=0; }
+function selectStep(sectId,stepId){ sel={type:"step",sectId,stepId}; renderAll(); $("main").scrollTop=0; }
+function updateBrand(){
+  const l=state.meta.logo;
+  $("logoTop").style.display = l?"block":"none";
+  if(l && $("logoTop").src!==l) $("logoTop").src=l;
+  $("brandTxt").style.display = l?"none":"inline";
+}
+function renderAll(){ updateBrand(); renderTree(); if(sel.type==="doc") renderDocPanel(); else if(sel.type==="bom") renderBOMPanel(); else renderStepPanel(); }
+
+/* ---- drag and drop of steps (works across sections) ---- */
+let dragInfo = null;
+function dragStart(ev, sectId, stepId){ dragInfo = {sectId, stepId}; ev.dataTransfer.effectAllowed = "move"; }
+function takeDragged(){
+  if(!dragInfo) return null;
+  const sc = findSect(dragInfo.sectId); if(!sc) return null;
+  const i = sc.steps.findIndex(s=>s.id===dragInfo.stepId); if(i<0) return null;
+  return sc.steps.splice(i,1)[0];
+}
+function dropOnStep(ev, sectId, stepId){
+  ev.preventDefault(); ev.stopPropagation();
+  document.querySelectorAll(".dragover").forEach(e=>e.classList.remove("dragover"));
+  if(!dragInfo || dragInfo.stepId===stepId){ dragInfo=null; return; }
+  pushHistory();
+  const st = takeDragged(); if(!st) return;
+  const sc = findSect(sectId);
+  const j = sc.steps.findIndex(s=>s.id===stepId);
+  sc.steps.splice(j<0?sc.steps.length:j, 0, st);
+  if(sel.stepId===st.id) sel.sectId = sc.id;
+  dragInfo=null; renderAll();
+}
+function dropOnSection(ev, sectId){
+  ev.preventDefault();
+  document.querySelectorAll(".dragover").forEach(e=>e.classList.remove("dragover"));
+  if(!dragInfo) return;
+  pushHistory();
+  const st = takeDragged(); if(!st) return;
+  const sc = findSect(sectId); sc.steps.push(st);
+  if(sel.stepId===st.id) sel.sectId = sc.id;
+  dragInfo=null; renderAll();
+}
+
+/* ---- resizable sidebar ---- */
+function startResize(ev){
+  ev.preventDefault();
+  const rz = $("resizer"); rz.classList.add("active");
+  const move = e => { $("side").style.width = Math.min(560, Math.max(200, e.clientX)) + "px"; };
+  const up = () => { rz.classList.remove("active"); document.removeEventListener("mousemove",move); document.removeEventListener("mouseup",up); };
+  document.addEventListener("mousemove",move); document.addEventListener("mouseup",up);
+}
+
+/* ================= DOC PANEL ================= */
+function renderDocPanel(){
+  const m = state.meta;
+  $("main").innerHTML = `
+  <div class="stephdr"><div class="big">Document Information</div></div>
+  <div class="card"><h3>Identification</h3>
+    <div class="grid g2">
+      <div><label>Document Title</label><input value="${esc(m.title)}" oninput="state.meta.title=this.value"></div>
+      <div><label>Subtitle / Program Line</label><input value="${esc(m.subtitle)}" oninput="state.meta.subtitle=this.value"></div>
+    </div>
+    <div class="grid g4" style="margin-top:10px">
+      <div><label>Document No.</label><input value="${esc(m.docNo)}" oninput="state.meta.docNo=this.value"></div>
+      <div><label>Revision</label><input value="${esc(m.rev)}" oninput="state.meta.rev=this.value"></div>
+      <div><label>Date</label><input type="date" value="${esc(m.date)}" oninput="state.meta.date=this.value"></div>
+      <div><label>Program</label><input value="${esc(m.program)}" oninput="state.meta.program=this.value"></div>
+    </div>
+    <div class="grid g4" style="margin-top:10px">
+      <div><label>Assembly Site</label><input value="${esc(m.site)}" oninput="state.meta.site=this.value"></div>
+      <div><label>Prepared By</label><input value="${esc(m.preparedBy)}" oninput="state.meta.preparedBy=this.value"></div>
+      <div><label>Reviewed By</label><input value="${esc(m.reviewedBy)}" oninput="state.meta.reviewedBy=this.value"></div>
+      <div><label>Approved By</label><input value="${esc(m.approvedBy)}" oninput="state.meta.approvedBy=this.value"></div>
+    </div>
+    <div class="grid g3" style="margin-top:12px">
+      ${[["prepared","Prepared","preparedBy"],["reviewed","Reviewed","reviewedBy"],["approved","Approved","approvedBy"]].map(([r,label,nameKey])=>{
+        const s=(m.sigs||{})[r];
+        return `<div class="sigbox"><label>${label} Signature</label>
+          ${s ? `<div class="sigline">${esc(s.name)}</div><div class="sigmeta">Digitally signed ${esc(s.time)}</div>
+            <button class="sbtn" style="margin-top:6px" onclick="state.meta.sigs.${r}=null;renderDocPanel()">Clear signature</button>`
+          : `<button class="sbtn" onclick="signDoc('${r}','${nameKey}')">Sign as ${label}</button>
+            <div class="sigmeta">Stamps name + date on the cover page</div>`}</div>`;
+      }).join("")}
+    </div>
+  </div>
+  <div class="card"><h3>Branding (saved in the project file, the tool itself stays generic)</h3>
+    <div class="grid g2">
+      <div>
+        <label>Logo (shown in the top bar, on the cover and in page headers)</label>
+        ${m.logo?`<div style="background:#fff;border:1px solid var(--hair2);border-radius:10px;padding:10px;display:inline-block"><img src="${m.logo}" style="max-height:44px;max-width:260px;display:block"></div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="sbtn" onclick="uploadLogo()">Replace logo</button>
+            <button class="sbtn" onclick="state.meta.logo=null;renderAll()">Remove logo</button></div>`
+        :`<button class="sbtn" onclick="uploadLogo()">Upload logo (PNG with transparency works best)</button>`}
+      </div>
+      <div>
+        <div><label>Company / Organization</label><input value="${esc(m.company)}" placeholder="Shown on the cover and page headers when no logo is set" oninput="state.meta.company=this.value"></div>
+        <div style="margin-top:10px"><label>Page Footer Text</label><input value="${esc(m.footerText)}" placeholder="e.g. Company Name | Confidential" oninput="state.meta.footerText=this.value"></div>
+      </div>
+    </div>
+    <div style="margin-top:10px"><label>Confidentiality / Legal Statement (printed at the bottom of the cover page)</label>
+      <textarea rows="2" placeholder="e.g. CONFIDENTIAL: The content of this document is proprietary..." oninput="state.meta.confidential=this.value">${esc(m.confidential)}</textarea></div>
+  </div>
+  <div class="card"><h3>Scope</h3><textarea rows="5" oninput="state.meta.scope=this.value">${esc(m.scope)}</textarea></div>
+  <div class="card"><h3>General Notes, Safety and Handling</h3><textarea rows="9" oninput="state.meta.generalNotes=this.value">${esc(m.generalNotes)}</textarea></div>
+  <div class="card"><h3>Project File Size</h3>
+    <div class="mut" style="font-size:13px;line-height:1.6">
+      Current project size: <b>${(JSON.stringify(state).length/1048576).toFixed(1)} MB</b> (${allImageRefs().length} images).
+      Most of the size is photos. <b>Optimize Images</b> re-compresses every stored image (max 1400 px, JPEG) and can shrink older projects dramatically.
+      <b>Save Project (No Images)</b> exports a small text-only file for sharing or editing; importing such a file back keeps the images of the currently open project.
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="sbtn" onclick="optimizeImages()">Optimize Images</button>
+      <button class="sbtn" onclick="saveJSONNoImages()">Save Project (No Images)</button>
+    </div>
+  </div>
+  <div class="card"><h3>Revision History</h3>
+    <table class="etab"><tr><th style="width:70px">Rev</th><th style="width:140px">Date</th><th>Description of Change</th><th style="width:160px">Author</th><th style="width:30px"></th></tr>
+    ${state.revHistory.map((r,i)=>`<tr>
+      <td><input value="${esc(r.rev)}" oninput="state.revHistory[${i}].rev=this.value"></td>
+      <td><input type="date" value="${esc(r.date)}" oninput="state.revHistory[${i}].date=this.value"></td>
+      <td><input value="${esc(r.desc)}" oninput="state.revHistory[${i}].desc=this.value"></td>
+      <td><input value="${esc(r.author)}" oninput="state.revHistory[${i}].author=this.value"></td>
+      <td><button class="rowdel" onclick="state.revHistory.splice(${i},1);renderDocPanel()">&#10005;</button></td></tr>`).join("")}
+    </table>
+    <button class="addrow" onclick="state.revHistory.push({rev:'',date:'',desc:'',author:''});renderDocPanel()">+ Add revision</button>
+  </div>
+  <div class="card"><h3>How this tool works &nbsp;<span class="pill">SOP Builder v${APP_VERSION}, released ${APP_DATE}</span></h3>
+    <div class="mut" style="font-size:13px;line-height:1.65">
+      0. Right click a step or section in the left panel to <b>duplicate</b> or delete it. Duplicates keep all content but clear execution records and QC results.<br>
+      1. Open this file directly in Chrome or Edge on your computer (not inside a preview window). Saving and exports need a real browser tab.<br>
+      2. Build the procedure step by step in the left panel. For each step attach a <b>CAD screenshot</b> and a <b>real photo</b> (upload, drag and drop, or click a slot and press <b>Ctrl/Cmd+V</b> to paste).<br>
+      3. <b>Save Project</b> writes everything, including images, to a .json file. This is your master working file. Re-open it anytime with <b>Import Project</b>.<br>
+      4. <b>Export Excel</b> creates a .xlsx workbook with all steps, parts, tools, specs, execution records, and the CAD and photo images embedded per step. <b>Import Excel</b> reads that same workbook back in.<br>
+      5. <b>Preview / PDF</b> generates the formal document (cover page, revision history, TOC, steps, sign off summary, BOM appendix). Use the browser print dialog and choose Save as PDF.<br>
+      6. During assembly, use the <b>Execution Record</b> in each step to timestamp start and finish and digitally sign off.<br>
+      7. The <b>Bill of Materials</b> view (left panel) aggregates every part, fastener, tool and consumable live. Names, part numbers and purchase links edited there propagate back into every step.<br>
+      8. Reorder steps by <b>dragging them in the left panel</b>, including into a different section. Drag the divider next to the panel to resize it.<br>
+      9. <b>Ctrl/Cmd+Z</b> undoes and <b>Ctrl/Cmd+Y</b> (or Shift+Z) redoes any edit, including deletes, moves, images and imports.<br>
+      10. Fastest way to get phone photos in: send them to yourself (Teams, WhatsApp, etc.), then on the computer right click the image, choose Copy, open the step, and press <b>Ctrl/Cmd+V</b>. No downloading needed. Pasted images land in Additional Images unless you click a CAD / Photo slot first.<br>
+      11. iPhone + Windows with no WiFi: connect the phone by USB cable, open This PC &gt; Apple iPhone &gt; Internal Storage &gt; DCIM in Explorer, and drag photos straight into the image areas (multiple at once works). iPhone HEIC photos are converted automatically when online; if working offline, set iPhone Settings &gt; Camera &gt; Formats &gt; Most Compatible so photos are saved as JPEG.
+    </div>
+  </div>`;
+}
+
+/* ================= STEP PANEL ================= */
+function rowTable(list, cols, path, addLabel){
+  const head = cols.map(c=>`<th ${c.w?`style="width:${c.w}"`:""}>${c.label}</th>`).join("")+`<th style="width:30px"></th>`;
+  const rows = list.map((r,i)=>`<tr>${cols.map(c=>{
+      if(c.sel) return `<td><select oninput="${path}[${i}].${c.k}=this.value">${c.sel.map(o=>`<option ${r[c.k]===o?"selected":""}>${o}</option>`).join("")}</select></td>`;
+      return `<td><input value="${esc(r[c.k])}" placeholder="${esc(c.ph||'')}" oninput="${path}[${i}].${c.k}=this.value"></td>`;
+    }).join("")}
+    <td><button class="rowdel" onclick="${path}.splice(${i},1);renderStepPanel()">&#10005;</button></td></tr>`).join("");
+  const blank = "{"+cols.map(c=>`${c.k}:'${c.sel?c.sel[0]:""}'`).join(",")+"}";
+  return `<table class="etab"><tr>${head}</tr>${rows}</table>
+    <button class="addrow" onclick="${path}.push(${blank});renderStepPanel()">+ ${addLabel}</button>`;
+}
+function imgSlotHTML(slotKey, label, hint){
+  const st = S(); const img = slotKey==="cad" ? st.images.cad : st.images.real;
+  const armed = armedSlot===slotKey ? "armed" : "";
+  if(img){
+    return `<div class="imgslot ${armed}" id="slot_${slotKey}" onclick="armSlot('${slotKey}')">
+      <div class="slbl">${label}</div><img src="${img.data}">
+      <input placeholder="Figure caption" value="${esc(img.caption)}" oninput="S().images.${slotKey}.caption=this.value" onclick="event.stopPropagation()">
+      <div class="btns"><button class="sbtn" onclick="event.stopPropagation();pickImage('${slotKey}')">Replace</button>
+      <button class="sbtn" onclick="event.stopPropagation();S().images.${slotKey}=null;renderStepPanel()">Remove</button></div></div>`;
+  }
+  return `<div class="imgslot ${armed}" id="slot_${slotKey}" onclick="armSlot('${slotKey}')"
+    ondragover="event.preventDefault();this.classList.add('armed')" ondragleave="this.classList.remove('armed')"
+    ondrop="dropImage(event,'${slotKey}')">
+    <div class="slbl">${label}</div>
+    <div class="hint">${hint}<br>Click to select, then <b>Ctrl/Cmd+V</b> to paste, or drag and drop</div>
+    <div class="btns"><button class="sbtn" onclick="event.stopPropagation();pickImage('${slotKey}')">Upload image</button></div></div>`;
+}
+function renderStepPanel(){
+  const st = S(); if(!st){ selectDoc(); return; }
+  const sc = findSect(sel.sectId);
+  const no = stepNo(sc, st);
+  const allPPE = [...new Set([...PPE_OPTS, ...(state.customPPE||[]), ...st.ppe])];
+  const ppeChips = allPPE.map(p=>{
+    const on = st.ppe.includes(p);
+    return `<label class="ppechip ${on?'on':''}"><input type="checkbox" ${on?'checked':''} onchange="togglePPE('${esc(p)}',this.checked)">${esc(p)}</label>`;
+  }).join("");
+  const warnRows = st.warnings.map((w,i)=>`<div class="warnrow">
+      <select oninput="S().warnings[${i}].type=this.value">${WARN_TYPES.map(t=>`<option ${w.type===t?"selected":""}>${t}</option>`).join("")}</select>
+      <input value="${esc(w.text)}" placeholder="Warning / caution / note text" oninput="S().warnings[${i}].text=this.value">
+      <button class="rowdel" onclick="S().warnings.splice(${i},1);renderStepPanel()">&#10005;</button></div>`).join("");
+  const extraImgs = st.images.extra.map((im,i)=>`<div class="imgslot"><img src="${im.data}">
+      <input placeholder="Caption (e.g. Tools used in this step)" value="${esc(im.caption)}" oninput="S().images.extra[${i}].caption=this.value">
+      <div class="btns"><button class="sbtn" onclick="S().images.extra.splice(${i},1);renderStepPanel()">Remove</button></div></div>`).join("");
+  const ex = st.exec;
+  $("main").innerHTML = `
+  <div class="stephdr"><div class="big">Step ${no}</div><span class="pill">${esc(sc.title)}</span><div class="grow"></div>
+    <button class="movb" title="Move up" onclick="moveStep(-1)">&#9650;</button>
+    <button class="movb" title="Move down" onclick="moveStep(1)">&#9660;</button>
+    <button class="dngr" onclick="delStep()">Delete step</button></div>
+
+  <div class="card"><h3>Step Definition</h3>
+    <div><label>Step Title</label><input value="${esc(st.title)}" oninput="S().title=this.value" onchange="renderTree()"></div>
+    <div style="margin-top:10px"><label>Instructions (one action per line, numbered automatically)</label>
+      ${st.lines.map((ln,i)=>`<div class="instr"
+          ondragover="if(instrDragIdx!==null){event.preventDefault();event.stopPropagation();this.classList.add('dragover')}"
+          ondragleave="this.classList.remove('dragover')"
+          ondrop="instrDrop(event,${i})">
+        <span class="ihandle" draggable="true" ondragstart="instrDragStart(event,${i})" title="Drag to reorder">&#8942;&#8942;</span>
+        <span class="inum">${i+1}.</span>
+        <textarea class="itext" data-i="${i}" rows="1" placeholder="One action" oninput="S().lines[${i}]=this.value;autoGrow(this)" onkeydown="instrKey(event,${i})">${esc(ln)}</textarea>
+        <button class="rowdel" title="Delete line" onclick="S().lines.splice(${i},1);if(!S().lines.length)S().lines.push('');renderStepPanel()">&#10005;</button>
+      </div>`).join("")}
+      <button class="addrow" onclick="S().lines.push('');focusInstr=S().lines.length-1;renderStepPanel()">+ Add instruction line</button>
+      <div class="instrhint"><b>Enter</b> adds a line below &middot; <b>Shift+Enter</b> makes a line break inside a line &middot; <b>Alt+Up/Down</b> moves a line &middot; drag the <b>&#8942;&#8942;</b> handle to reorder &middot; <b>Backspace</b> on an empty line removes it</div>
+    </div>
+    <div class="grid g2" style="margin-top:10px">
+      <div><label>Estimated Duration</label><div style="display:flex;gap:6px">
+        <input type="number" min="0" step="any" value="${esc(st.duration.v)}" placeholder="e.g. 45" oninput="S().duration.v=this.value">
+        <select style="width:90px;flex:none" oninput="S().duration.u=this.value">${DUR_UNITS.map(u=>`<option ${st.duration.u===u?"selected":""}>${u}</option>`).join("")}</select></div></div>
+      <div><label>Parallel Activity (optional)</label><input value="${esc(st.parallel)}" placeholder="e.g. Can run during Step 3.5 cure" oninput="S().parallel=this.value"></div>
+    </div>
+  </div>
+
+  <div class="card"><h3>Warnings and Cautions</h3>${warnRows}
+    <button class="addrow" onclick="S().warnings.push({type:'CAUTION',text:''});renderStepPanel()">+ Add warning / caution / note</button></div>
+
+  <div class="card"><h3>Images: CAD and As-Built</h3>
+    <div class="imgrow">
+      ${imgSlotHTML("cad","CAD Reference","Screenshot from CAD showing this step")}
+      ${imgSlotHTML("real","As-Built Photo","Photo of the actual hardware at this step")}
+    </div>
+    <div style="margin-top:10px"><label>Additional Images (Left / Right, before / after, tools, close-ups)</label>
+      <div class="imgrow">${extraImgs}
+        <div class="imgslot" ondragover="event.preventDefault()" ondrop="dropImage(event,'extra')">
+          <div class="hint">Add any number of extra images<br><b>Ctrl/Cmd+V</b> pastes here automatically (no need to click first)<br>Upload and drag and drop accept multiple files at once</div>
+          <div class="btns"><button class="sbtn" onclick="pickImage('extra')">Upload images</button></div></div>
+      </div></div>
+  </div>
+
+  <div class="card"><h3>Parts and Fasteners</h3>
+    ${rowTable(st.parts,[{k:"type",label:"Type",w:"110px",sel:PART_TYPES},{k:"name",label:"Part Name",ph:"Part name"},{k:"pn",label:"Part No.",w:"150px",ph:"Optional"},{k:"qty",label:"Qty",w:"60px",ph:"1"},{k:"link",label:"Purchase Link",w:"160px",ph:"https://mcmaster.com/..."}],"S().parts","Add part / fastener")}</div>
+
+  <div class="card"><h3>Tools and Consumables</h3>
+    ${rowTable(st.tools,[{k:"type",label:"Type",w:"115px",sel:TOOL_TYPES},{k:"name",label:"Tool / Consumable",w:"210px",ph:"Torque driver"},{k:"spec",label:"Spec / Range / ID / Cal status",ph:"0.05 to 6 N·m, calibrated"},{k:"link",label:"Purchase Link",w:"160px",ph:"https://..."}],"S().tools","Add tool / consumable")}</div>
+
+  <div class="card"><h3>Torque, Adhesive and Process Specs</h3>
+    ${rowTable(st.specs,[{k:"item",label:"Item",w:"210px",ph:"Fastener torque / Adhesive"},{k:"value",label:"Value / Material",w:"240px",ph:"2.37 N·m / EA 9309"},{k:"cure",label:"Pattern / Mix / Cure",ph:"2 passes, alternating / 24 h at 25 C"}],"S().specs","Add spec")}</div>
+
+  <div class="card"><h3>PPE Required</h3><div class="ppewrap">${ppeChips}
+    <button class="sbtn" style="border-style:dashed;color:var(--blue)" onclick="addCustomPPE()">+ New PPE option</button></div>
+    <div class="mut" style="margin-top:8px">New PPE options are added globally and become selectable in every step.</div></div>
+
+  <div class="card"><h3>QC Checkpoint / Verification</h3>
+    <div><label>Acceptance Criteria</label><textarea rows="3" placeholder="What must be true for this step to pass" oninput="S().qc.criteria=this.value">${esc(st.qc.criteria)}</textarea></div>
+    <div class="grid g2" style="margin-top:10px">
+      <div><label>Result</label><select oninput="S().qc.result=this.value">
+        <option value="" ${st.qc.result===""?"selected":""}>not yet inspected</option>
+        <option ${st.qc.result==="PASS"?"selected":""}>PASS</option>
+        <option ${st.qc.result==="FAIL"?"selected":""}>FAIL</option>
+        <option ${st.qc.result==="N/A"?"selected":""}>N/A</option></select></div>
+      <div><label>Remarks / Measured Values</label><input value="${esc(st.qc.remarks)}" oninput="S().qc.remarks=this.value"></div>
+    </div>
+    <div style="margin-top:12px"><label>QC / Inspection Images (defects, measurements, evidence)</label>
+      <div class="imgrow">
+        ${st.qc.images.map((im,i)=>`<div class="imgslot"><img src="${im.data}">
+          <input placeholder="Caption (e.g. Defect on corner 3)" value="${esc(im.caption)}" oninput="S().qc.images[${i}].caption=this.value">
+          <div class="btns"><button class="sbtn" onclick="S().qc.images.splice(${i},1);renderStepPanel()">Remove</button></div></div>`).join("")}
+        <div class="imgslot ${armedSlot==='qc'?'armed':''}" onclick="armSlot('qc')" ondragover="event.preventDefault();this.classList.add('armed')" ondragleave="this.classList.remove('armed')" ondrop="dropImage(event,'qc')">
+          <div class="hint">Add QC image<br>Click to select, then <b>Ctrl/Cmd+V</b> to paste, or drag and drop</div>
+          <div class="btns"><button class="sbtn" onclick="event.stopPropagation();pickImage('qc')">Upload image</button></div></div>
+      </div></div></div>
+
+  <div class="card"><h3>Execution Record and Sign-off</h3>
+    <div class="grid g2">
+      <div><label>Performed By</label><input value="${esc(ex.performedBy)}" oninput="S().exec.performedBy=this.value"></div>
+      <div><label>Verified By (QA / Witness)</label><input value="${esc(ex.verifiedBy)}" oninput="S().exec.verifiedBy=this.value"></div>
+    </div>
+    <div class="grid g2" style="margin-top:10px">
+      <div><label>Start Date / Time</label><div style="display:flex;gap:6px">
+        <input type="datetime-local" value="${esc(ex.start)}" oninput="S().exec.start=this.value">
+        <button class="sbtn" onclick="S().exec.start=nowLocal();renderStepPanel()">Now</button></div></div>
+      <div><label>End Date / Time</label><div style="display:flex;gap:6px">
+        <input type="datetime-local" value="${esc(ex.end)}" oninput="S().exec.end=this.value">
+        <button class="sbtn" onclick="S().exec.end=nowLocal();renderStepPanel()">Now</button></div></div>
+    </div>
+    <div class="grid g2" style="margin-top:12px">
+      <div class="sigbox"><label>Operator Signature</label>
+        ${ex.opSign ? `<div class="sigline">${esc(ex.opSign.name)}</div><div class="sigmeta">Digitally signed ${esc(ex.opSign.time)}</div>
+          <button class="sbtn" style="margin-top:6px" onclick="S().exec.opSign=null;renderAll()">Clear signature</button>`
+        : `<button class="sbtn" onclick="signStep('opSign')">Sign as Operator</button>
+           <div class="sigmeta">Stamps your name + date/time as a digital signature</div>`}</div>
+      <div class="sigbox"><label>Verifier Signature</label>
+        ${ex.verSign ? `<div class="sigline">${esc(ex.verSign.name)}</div><div class="sigmeta">Digitally signed ${esc(ex.verSign.time)}</div>
+          <button class="sbtn" style="margin-top:6px" onclick="S().exec.verSign=null;renderAll()">Clear signature</button>`
+        : `<button class="sbtn" onclick="signStep('verSign')">Sign as Verifier</button>
+           <div class="sigmeta">Stamps verifier name + date/time</div>`}</div>
+    </div></div>`;
+  initInstrUI();
+}
+
+/* ---- line based instruction editor ---- */
+let instrDragIdx=null, focusInstr=null;
+function autoGrow(t){ t.style.height="auto"; t.style.height=(t.scrollHeight+2)+"px"; }
+function initInstrUI(){
+  document.querySelectorAll(".itext").forEach(t=>autoGrow(t));
+  if(focusInstr!=null){
+    const t=document.querySelector(`.itext[data-i="${focusInstr}"]`);
+    if(t){ t.focus(); t.setSelectionRange(t.value.length,t.value.length); }
+    focusInstr=null;
+  }
+}
+window.addEventListener("resize", ()=>document.querySelectorAll(".itext").forEach(t=>autoGrow(t)));
+function instrDragStart(ev,i){ instrDragIdx=i; ev.dataTransfer.effectAllowed="move"; try{ev.dataTransfer.setData("text/plain","");}catch(e){} }
+function instrDrop(ev,i){
+  ev.preventDefault(); ev.stopPropagation();
+  document.querySelectorAll(".instr.dragover").forEach(e=>e.classList.remove("dragover"));
+  if(instrDragIdx===null || instrDragIdx===i){ instrDragIdx=null; return; }
+  pushHistory();
+  const L=S().lines;
+  const [ln]=L.splice(instrDragIdx,1);
+  L.splice(i,0,ln); /* dropping below the origin places the line after the target, above places it before */
+  instrDragIdx=null; renderStepPanel();
+}
+document.addEventListener("dragend", ()=>{ instrDragIdx=null; document.querySelectorAll(".dragover").forEach(e=>e.classList.remove("dragover")); });
+function instrKey(e,i){
+  const L=S().lines;
+  if(e.key==="Enter" && !e.shiftKey){
+    e.preventDefault(); pushHistory();
+    L.splice(i+1,0,""); focusInstr=i+1; renderStepPanel();
+  } else if(e.key==="Backspace" && e.target.value==="" && L.length>1){
+    e.preventDefault(); pushHistory();
+    L.splice(i,1); focusInstr=Math.max(0,i-1); renderStepPanel();
+  } else if(e.altKey && (e.key==="ArrowUp"||e.key==="ArrowDown")){
+    e.preventDefault();
+    const j=i+(e.key==="ArrowUp"?-1:1);
+    if(j<0||j>=L.length) return;
+    pushHistory(); [L[i],L[j]]=[L[j],L[i]];
+    focusInstr=j; renderStepPanel();
+  }
+}
+function togglePPE(p,on){ const st=S(); if(on){ if(!st.ppe.includes(p)) st.ppe.push(p);} else st.ppe=st.ppe.filter(x=>x!==p); renderStepPanel(); }
+function addCustomPPE(){
+  const name = prompt("New PPE option (will be available in every step):");
+  if(!name || !name.trim()) return;
+  const p = name.trim();
+  state.customPPE = state.customPPE||[];
+  if(!PPE_OPTS.includes(p) && !state.customPPE.includes(p)) state.customPPE.push(p);
+  const st=S(); if(st && !st.ppe.includes(p)) st.ppe.push(p);
+  renderStepPanel(); flash("PPE option added globally");
+}
+function delStep(){ const st=S(); if(!confirm(`Delete step "${st.title}"?`))return; pushHistory(); const sc=findSect(sel.sectId); sc.steps=sc.steps.filter(s=>s.id!==st.id); selectDoc(); }
+function moveStep(d){ const sc=findSect(sel.sectId); const i=sc.steps.findIndex(s=>s.id===sel.stepId), j=i+d; if(j<0||j>=sc.steps.length)return; [sc.steps[i],sc.steps[j]]=[sc.steps[j],sc.steps[i]]; renderAll(); }
+function uploadLogo(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f) return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>alert("Could not read this image. Use PNG or JPEG.");
+      img.onload=()=>{
+        const MAXW=600; const scl=Math.min(1, MAXW/img.width);
+        const c=document.createElement("canvas");
+        c.width=Math.round(img.width*scl); c.height=Math.round(img.height*scl);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        pushHistory();
+        state.meta.logo=c.toDataURL("image/png"); /* PNG keeps transparency */
+        renderAll(); flash("Logo saved into the project");
+      };
+      img.src=rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
+  inp.click();
+}
+function signDoc(role, nameKey){
+  const name = prompt("Enter name to sign:", state.meta[nameKey]||state.meta.preparedBy||"");
+  if(!name) return;
+  state.meta.sigs = state.meta.sigs||{prepared:null,reviewed:null,approved:null};
+  state.meta.sigs[role] = {name:name.trim(), time:new Date().toLocaleString()};
+  if(!state.meta[nameKey]) state.meta[nameKey]=name.trim();
+  renderDocPanel();
+}
+function signStep(which){
+  const st=S(); const def = which==="opSign" ? (st.exec.performedBy||state.meta.preparedBy) : st.exec.verifiedBy;
+  const name = prompt("Enter name to sign:", def||"");
+  if(!name) return;
+  st.exec[which] = {name:name.trim(), time:new Date().toLocaleString()};
+  if(which==="opSign" && !st.exec.performedBy) st.exec.performedBy=name.trim();
+  if(which==="verSign" && !st.exec.verifiedBy) st.exec.verifiedBy=name.trim();
+  renderAll();
+}
+
+/* ================= IMAGES ================= */
+function armSlot(key){ armedSlot=key; renderStepPanel(); }
+function pickImage(target){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+  if(target==="extra"||target==="qc") inp.multiple=true;
+  inp.onchange=()=>{ [...inp.files].forEach(f=>ingestImage(f, target)); };
+  inp.click();
+}
+function dropImage(ev,target){
+  ev.preventDefault();
+  const files=[...ev.dataTransfer.files].filter(f=>f.type.startsWith("image/"));
+  if(!files.length) return;
+  if(target==="extra"||target==="qc") files.forEach(f=>ingestImage(f,target));
+  else ingestImage(files[0],target);
+}
+document.addEventListener("paste", ev=>{
+  if(sel.type!=="step") return;
+  const items=[...(ev.clipboardData?.items||[])].filter(i=>i.type.startsWith("image/"));
+  if(!items.length) return;
+  ev.preventDefault();
+  const target = armedSlot || "extra";
+  items.forEach(i=>ingestImage(i.getAsFile(), target));
+});
+function loadHeicLib(){
+  return new Promise((res,rej)=>{
+    if(window.heic2any) return res();
+    const s=document.createElement("script");
+    s.src="https://cdnjs.cloudflare.com/ajax/libs/heic2any/0.0.4/heic2any.min.js";
+    s.onload=res;
+    s.onerror=()=>rej(new Error("This is an iPhone HEIC photo and the converter needs internet access once to load. Either connect briefly, or set iPhone Settings > Camera > Formats > Most Compatible so photos are saved as JPEG."));
+    document.head.appendChild(s);
+  });
+}
+function ingestImage(file, target){
+  const isHeic = /hei[cf]/i.test(file.type||"") || /\.hei[cf]$/i.test(file.name||"");
+  if(isHeic){
+    flash("Converting iPhone HEIC photo...");
+    loadHeicLib()
+      .then(()=>heic2any({blob:file, toType:"image/jpeg", quality:0.9}))
+      .then(b=>ingestRaster(Array.isArray(b)?b[0]:b, target))
+      .catch(e=>alert(e.message||"Could not convert this HEIC photo."));
+    return;
+  }
+  ingestRaster(file, target);
+}
+function ingestRaster(file, target){
+  pushHistory();
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const img=new Image();
+    img.onerror=()=>alert("Could not read this image format. Use JPEG or PNG (on iPhone: Settings > Camera > Formats > Most Compatible).");
+    img.onload=()=>{
+      const MAX=1400; let w=img.width,h=img.height;
+      const scl=Math.min(1, MAX/Math.max(w,h));
+      w=Math.round(w*scl); h=Math.round(h*scl);
+      const c=document.createElement("canvas"); c.width=w; c.height=h;
+      const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,w,h); g.drawImage(img,0,0,w,h);
+      const data=c.toDataURL("image/jpeg",0.82);
+      const st=S(); if(!st) return;
+      if(target==="extra") st.images.extra.push({data,caption:""});
+      else if(target==="qc") st.qc.images.push({data,caption:""});
+      else st.images[target]={data,caption:""};
+      armedSlot=null; renderStepPanel();
+      flash("Image added"+(target==="extra"?" to Additional Images":target==="qc"?" to QC images":""));
+    };
+    img.src=rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+/* ================= UNDO / REDO ================= */
+let undoStack=[], redoStack=[], lastTypeEl=null, lastTypeTime=0;
+function snap(){ try{ return structuredClone(state); }catch(e){ return JSON.parse(JSON.stringify(state)); } }
+function pushHistory(){
+  undoStack.push(snap());
+  if(undoStack.length>60) undoStack.shift();
+  redoStack.length=0; lastTypeEl=null;
+}
+function doUndo(){
+  if(!undoStack.length){ flash("Nothing to undo"); return; }
+  redoStack.push(state); state=undoStack.pop(); lastTypeEl=null;
+  renderAll(); flash("Undo");
+}
+function doRedo(){
+  if(!redoStack.length){ flash("Nothing to redo"); return; }
+  undoStack.push(state); state=redoStack.pop(); lastTypeEl=null;
+  renderAll(); flash("Redo");
+}
+document.addEventListener("keydown", e=>{
+  if(!(e.ctrlKey||e.metaKey)) return;
+  const k=e.key.toLowerCase();
+  if(k==="z" && !e.shiftKey){ e.preventDefault(); doUndo(); }
+  else if(k==="y" || (k==="z" && e.shiftKey)){ e.preventDefault(); doRedo(); }
+});
+/* snapshot before typing bursts in any bound field (capture runs before the inline handler mutates state) */
+document.addEventListener("input", e=>{
+  if(!e.target.closest("#main") && !e.target.closest("#tree")) return;
+  const now=Date.now();
+  if(e.target===lastTypeEl && now-lastTypeTime<1200){ lastTypeTime=now; return; }
+  undoStack.push(snap());
+  if(undoStack.length>60) undoStack.shift();
+  redoStack.length=0;
+  lastTypeEl=e.target; lastTypeTime=now;
+}, true);
+/* snapshot before mutating button clicks (capture runs before inline onclick) */
+document.addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.closest("#topbar")||b.closest("#printwrap")) return;
+  const oc=(b.getAttribute("onclick")||"").trim();
+  if(!oc) return;
+  if(/^(select|event\.stopPropagation\(\);pickImage|pickImage|delStep|delSection|hidePreview|showPreview|ctxDup|ctxDel)/.test(oc)) return;
+  pushHistory();
+}, true);
+let BOM_CACHE = [];
+function bomCollect(){
+  const map = new Map();
+  state.sections.forEach(sc=>sc.steps.forEach(st=>{
+    const no = stepNo(sc,st);
+    st.parts.forEach(p=>{
+      if(p.type==="Input") return; /* sub-assemblies built in earlier steps stay out of the BOM */
+      const key = "P|"+(p.type||"Part")+"|"+(p.name||"").trim().toLowerCase()+"|"+(p.pn||"").trim().toLowerCase();
+      if(!map.has(key)) map.set(key,{kind:"part",type:p.type||"Part",name:p.name||"",pn:p.pn||"",link:p.link||"",refs:[],uses:[]});
+      const g=map.get(key); g.refs.push(p); g.uses.push({no,qty:p.qty}); if(!g.link&&p.link) g.link=p.link;
+    });
+    st.tools.forEach(t=>{
+      const key = "T|"+(t.type||"Tool")+"|"+(t.name||"").trim().toLowerCase();
+      if(!map.has(key)) map.set(key,{kind:"tool",type:t.type||"Tool",name:t.name||"",pn:t.spec||"",link:t.link||"",refs:[],uses:[]});
+      const g=map.get(key); g.refs.push(t); g.uses.push({no,qty:""});
+      if(!g.link&&t.link) g.link=t.link;
+      if(!g.pn&&t.spec) g.pn=t.spec;
+    });
+  }));
+  return [...map.values()];
+}
+function bomQty(g){
+  if(g.kind==="tool") return "-";
+  let sum=0, ar=false;
+  g.uses.forEach(u=>{ const n=parseFloat(u.qty); if(isNaN(n)){ if(String(u.qty||"").trim()) ar=true; } else sum+=n; });
+  if(sum && ar) return sum+" + A/R";
+  if(ar) return "A/R";
+  return sum||"0";
+}
+function bomUses(g){
+  const seen={}; g.uses.forEach(u=>{ seen[u.no]=(seen[u.no]||0)+(parseFloat(u.qty)||0); });
+  return Object.entries(seen).map(([no,q])=>q?`${no} (x${q})`:no).join(", ");
+}
+function bomEdit(gi, field, val){
+  const g=BOM_CACHE[gi]; if(!g) return;
+  const key = field==="pn" ? (g.kind==="part"?"pn":"spec") : field;
+  g.refs.forEach(r=>r[key]=val);
+  g[field]=val;
+}
+const BOM_ORDER = ["Fastener","Part","Consumable","Tool","Equipment","Other"];
+function renderBOMPanel(){
+  BOM_CACHE = bomCollect();
+  const cats = {};
+  BOM_CACHE.forEach((g,i)=>{ g._i=i; const c=BOM_ORDER.includes(g.type)?g.type:"Other"; (cats[c]=cats[c]||[]).push(g); });
+  let h = `<div class="stephdr"><div class="big">Bill of Materials</div><span class="pill">live, auto-built from all steps</span></div>
+  <div class="card"><div class="mut" style="font-size:13px;line-height:1.6">
+    This BOM aggregates every part, fastener, tool and consumable across all steps and updates automatically as you edit steps.
+    <b>Name, Part No. / Spec and Purchase Link are editable here</b>: a change propagates to every step that uses the item.
+    Quantities are totals aggregated from the steps, so edit those in the steps themselves.
+    Parts merge when name and part number match; tools merge by name (editing a merged tool's spec here unifies it everywhere).
+    To list a previously built assembly as an input to a step without double counting it here, set its type to <b>Input</b> in that step; Inputs stay on the step's parts list but are excluded from this BOM.</div></div>`;
+  BOM_ORDER.forEach(cat=>{
+    const list = cats[cat]; if(!list||!list.length) return;
+    h += `<div class="card"><h3>${cat}s &nbsp;<span class="pill">${list.length}</span></h3>
+      <table class="etab"><tr><th>Name</th><th style="width:200px">${cat==="Tool"||cat==="Equipment"?"Spec":"Part No."}</th><th style="width:80px">Total Qty</th><th style="width:190px">Purchase Link</th><th style="width:170px">Used in Steps</th></tr>
+      ${list.map(g=>`<tr>
+        <td><input value="${esc(g.name)}" oninput="bomEdit(${g._i},'name',this.value)" onchange="renderBOMPanel()"></td>
+        <td><input value="${esc(g.pn)}" placeholder="${g.kind==='part'?'add when known':''}" oninput="bomEdit(${g._i},'pn',this.value)" onchange="renderBOMPanel()"></td>
+        <td><span class="qtyro">${esc(String(bomQty(g)))}</span></td>
+        <td><input value="${esc(g.link)}" placeholder="https://mcmaster.com/..." oninput="bomEdit(${g._i},'link',this.value)" onchange="renderBOMPanel()"></td>
+        <td><span class="bomsteps">${esc(bomUses(g))}</span></td></tr>`).join("")}
+      </table></div>`;
+  });
+  if(!BOM_CACHE.length) h += `<div class="card"><div class="mut">No parts or tools captured yet. Add them inside the steps.</div></div>`;
+  $("main").innerHTML = h;
+}
+
+/* ================= SAVE / LOAD (JSON) ================= */
+async function saveBlob(blob, fname, types){
+  if(window.showSaveFilePicker){
+    try{
+      const h = await showSaveFilePicker({suggestedName:fname, types:types});
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      flash("Saved: "+fname); return true;
+    }catch(e){ if(e.name==="AbortError") return false; /* fall through to download */ }
+  }
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  flash("Downloading "+fname+" (if nothing happens, open this tool directly in Chrome or Edge, not in a preview)");
+  return true;
+}
+function baseName(){ return `${(state.meta.docNo||"SOP").replace(/[^\w.-]+/g,"_")}_Rev${state.meta.rev||"X"}`; }
+function allImageRefs(){
+  const refs=[];
+  state.sections.forEach(sc=>sc.steps.forEach(st=>{
+    if(st.images.cad) refs.push(st.images.cad);
+    if(st.images.real) refs.push(st.images.real);
+    st.images.extra.forEach(im=>refs.push(im));
+    st.qc.images.forEach(im=>refs.push(im));
+  }));
+  return refs;
+}
+function recompressDataURL(dataURL){
+  return new Promise(res=>{
+    const img=new Image();
+    img.onerror=()=>res(null);
+    img.onload=()=>{
+      const MAX=1400;
+      const scl=Math.min(1, MAX/Math.max(img.width,img.height));
+      const w=Math.round(img.width*scl), h=Math.round(img.height*scl);
+      const c=document.createElement("canvas"); c.width=w; c.height=h;
+      const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,w,h); g.drawImage(img,0,0,w,h);
+      res(c.toDataURL("image/jpeg",0.82));
+    };
+    img.src=dataURL;
+  });
+}
+async function optimizeImages(){
+  const refs=allImageRefs();
+  if(!refs.length){ flash("No images to optimize"); return; }
+  const before=JSON.stringify(state).length;
+  pushHistory();
+  flash("Optimizing "+refs.length+" images...");
+  for(const im of refs){
+    const nd=await recompressDataURL(im.data);
+    if(nd && nd.length < im.data.length) im.data=nd;
+  }
+  const after=JSON.stringify(state).length;
+  renderAll();
+  alert(`Image optimization complete.\n\nProject size: ${(before/1048576).toFixed(1)} MB before, ${(after/1048576).toFixed(1)} MB after.\n\nSave the project now to keep the smaller file. Ctrl+Z undoes the optimization if needed.`);
+}
+function saveJSONNoImages(){
+  const clone=snap();
+  clone.__textOnly=true;
+  clone.sections.forEach(sc=>sc.steps.forEach(st=>{
+    st.images={cad:null,real:null,extra:[]};
+    st.qc.images=[];
+  }));
+  const blob=new Blob([JSON.stringify(clone)],{type:"application/json"});
+  saveBlob(blob, baseName()+"_text_only.json",
+    [{description:"SOP Builder Project (text only)", accept:{"application/json":[".json"]}}]);
+}
+function saveJSON(){
+  state.__appVersion=APP_VERSION;
+  const blob=new Blob([JSON.stringify(state)],{type:"application/json"});
+  saveBlob(blob, baseName()+"_"+new Date().toISOString().slice(0,10)+".json",
+    [{description:"SOP Builder Project", accept:{"application/json":[".json"]}}]);
+}
+function loadJSON(inp){
+  const f=inp.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{ try{
+      const d=JSON.parse(rd.result);
+      if(!d.meta||!d.sections) throw new Error("Not a SOP Builder project file");
+      pushHistory();
+      if(d.__textOnly){
+        const cur={};
+        state.sections.forEach(s=>s.steps.forEach(st=>cur[st.id]=st));
+        d.sections.forEach(s=>s.steps.forEach(st=>{
+          const c=cur[st.id];
+          if(c){ st.images=c.images; st.qc=st.qc||{}; st.qc.images=(c.qc&&c.qc.images)||[]; }
+        }));
+        delete d.__textOnly;
+        state=migrate(d); selectDoc();
+        flash("Text-only project imported; images kept from the previously open project");
+      } else {
+        state=migrate(d); selectDoc(); flash("Project loaded");
+      }
+    }catch(e){ alert("Could not load file: "+e.message); } inp.value=""; };
+  rd.readAsText(f);
+}
+window.addEventListener("beforeunload", e=>{ e.preventDefault(); e.returnValue=""; });
+
+/* ================= EXCEL (ExcelJS, images embedded) ================= */
+const STEP_COLS = ["Step No.","Section","Title","Instructions","CAD Image","As-Built Photo","Est. Duration","Parallel Activity","PPE","Warnings","QC Criteria","QC Result","QC Remarks","Performed By","Start","End","Operator Signature","Verified By","Verifier Signature"];
+const COL_CAD = 5, COL_PHOTO = 6; // 1-based
+function loadExcelJS(){
+  return new Promise((res,rej)=>{
+    if(window.ExcelJS) return res();
+    const s=document.createElement("script");
+    s.src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
+    s.onload=res; s.onerror=()=>rej(new Error("Could not load the Excel library. Check internet access."));
+    document.head.appendChild(s);
+  });
+}
+function b64FromDataURL(u){ return u.slice(u.indexOf(",")+1); }
+function styleHeader(ws){
+  const r=ws.getRow(1);
+  r.eachCell(c=>{ c.font={bold:true,color:{argb:"FFFFFFFF"},size:10};
+    c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF0E7C9C"}};
+    c.alignment={vertical:"middle",wrapText:true}; });
+  r.height=22; ws.views=[{state:"frozen",ySplit:1}];
+}
+async function buildWorkbook(){
+  await loadExcelJS();
+  const wb=new ExcelJS.Workbook();
+  wb.creator="SOP Builder";
+  const m=state.meta;
+  const wsD=wb.addWorksheet("Document");
+  [["Document Title",m.title],["Subtitle",m.subtitle],["Document No.",m.docNo],["Revision",m.rev],
+   ["Date",m.date],["Program",m.program],["Site",m.site],["Prepared By",m.preparedBy],
+   ["Reviewed By",m.reviewedBy],["Approved By",m.approvedBy],["Custom PPE",(state.customPPE||[]).join("; ")],
+   ["Company",m.company],["Footer Text",m.footerText],["Confidentiality",m.confidential],
+   ["Scope",m.scope],["General Notes",m.generalNotes]
+  ].forEach(r=>wsD.addRow(r));
+  wsD.getColumn(1).width=18; wsD.getColumn(2).width=110;
+  wsD.eachRow(r=>{ r.getCell(1).font={bold:true}; r.getCell(2).alignment={wrapText:true,vertical:"top"}; });
+
+  const wsS=wb.addWorksheet("Steps");
+  wsS.addRow(STEP_COLS); styleHeader(wsS);
+  const widths=[8,26,36,60,26,26,12,26,24,40,36,10,20,16,17,17,24,16,24];
+  widths.forEach((w,i)=>wsS.getColumn(i+1).width=w);
+  const wsP=wb.addWorksheet("Parts");   wsP.addRow(["Step No.","Type","Part Name","Part No.","Qty","Purchase Link"]); styleHeader(wsP); [10,13,44,24,8,40].forEach((w,i)=>wsP.getColumn(i+1).width=w);
+  const wsT=wb.addWorksheet("Tools");   wsT.addRow(["Step No.","Type","Tool / Consumable","Spec","Purchase Link"]); styleHeader(wsT); [10,13,32,52,40].forEach((w,i)=>wsT.getColumn(i+1).width=w);
+  const wsQ=wb.addWorksheet("Specs");   wsQ.addRow(["Step No.","Item","Value / Material","Pattern / Mix / Cure"]); styleHeader(wsQ); [10,30,34,50].forEach((w,i)=>wsQ.getColumn(i+1).width=w);
+  const wsB=wb.addWorksheet("BOM");     wsB.addRow(["Category","Name","Part No. / Spec","Total Qty","Purchase Link","Used in Steps"]); styleHeader(wsB); [14,42,30,12,40,30].forEach((w,i)=>wsB.getColumn(i+1).width=w);
+  const wsX=wb.addWorksheet("Extra Images"); wsX.addRow(["Step No.","Caption","Image"]); styleHeader(wsX); [10,40,40].forEach((w,i)=>wsX.getColumn(i+1).width=w);
+
+  const addSheetImg=(ws,dataURL,colIdx0,rowIdx0)=>{
+    const id=wb.addImage({base64:b64FromDataURL(dataURL),extension:"jpeg"});
+    ws.addImage(id,{tl:{col:colIdx0+0.05,row:rowIdx0+0.05},ext:{width:175,height:130}});
+  };
+  state.sections.forEach(sc=>sc.steps.forEach(st=>{
+    const no=stepNo(sc,st); const ex=st.exec;
+    const row=wsS.addRow([no,sc.title,st.title,instrText(st),"","",durText(st),st.parallel,st.ppe.join("; "),
+      st.warnings.filter(w=>w.text).map(w=>w.type+": "+w.text).join(" | "),
+      st.qc.criteria,st.qc.result,st.qc.remarks,ex.performedBy,ex.start,ex.end,
+      ex.opSign?ex.opSign.name+" @ "+ex.opSign.time:"",ex.verifiedBy,
+      ex.verSign?ex.verSign.name+" @ "+ex.verSign.time:""]);
+    row.alignment={vertical:"top",wrapText:true};
+    const hasImg = st.images.cad||st.images.real;
+    row.height = hasImg?110:45;
+    const r0=row.number-1;
+    if(st.images.cad) addSheetImg(wsS, st.images.cad.data, COL_CAD-1, r0);
+    if(st.images.real) addSheetImg(wsS, st.images.real.data, COL_PHOTO-1, r0);
+    st.parts.forEach(p=>wsP.addRow([no,p.type,p.name,p.pn,p.qty,p.link]));
+    st.tools.forEach(t=>wsT.addRow([no,t.type,t.name,t.spec,t.link]));
+    st.specs.forEach(s=>wsQ.addRow([no,s.item,s.value,s.cure]));
+    st.images.extra.forEach(im=>{
+      const xr=wsX.addRow([no,im.caption,""]); xr.height=110;
+      addSheetImg(wsX, im.data, 2, xr.number-1);
+    });
+    st.qc.images.forEach(im=>{
+      const xr=wsX.addRow([no,"QC: "+(im.caption||""),""]); xr.height=110;
+      addSheetImg(wsX, im.data, 2, xr.number-1);
+    });
+  }));
+  const groups=bomCollect();
+  BOM_ORDER.forEach(cat=>groups.filter(g=>(BOM_ORDER.includes(g.type)?g.type:"Other")===cat)
+    .forEach(g=>wsB.addRow([cat,g.name,g.pn,String(bomQty(g)),g.link,bomUses(g)])));
+  wsB.eachRow(r=>r.alignment={vertical:"top",wrapText:true});
+  return wb;
+}
+async function exportXLSX(){
+  flash("Building Excel workbook...");
+  try{
+    const wb=await buildWorkbook();
+    const buf=await wb.xlsx.writeBuffer();
+    const blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    await saveBlob(blob, baseName()+".xlsx",
+      [{description:"Excel Workbook", accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]);
+  }catch(e){ alert("Excel export failed: "+e.message); }
+}
+function parseSig(s){
+  if(!s) return null;
+  const i=s.lastIndexOf(" @ ");
+  return i>0 ? {name:s.slice(0,i), time:s.slice(i+3)} : {name:s, time:""};
+}
+function bufToDataURL(buffer, ext){
+  const u8=new Uint8Array(buffer); let bin="";
+  for(let i=0;i<u8.length;i+=8192) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));
+  const mime = ext==="png" ? "image/png" : "image/jpeg";
+  return "data:"+mime+";base64,"+btoa(bin);
+}
+async function importXLSX(inp){
+  const f=inp.files[0]; if(!f) return;
+  try{
+    flash("Reading Excel workbook...");
+    await loadExcelJS();
+    const wb=new ExcelJS.Workbook();
+    await wb.xlsx.load(await f.arrayBuffer());
+    const wsS=wb.getWorksheet("Steps");
+    if(!wsS) throw new Error("No 'Steps' sheet found. Import a workbook exported by this tool.");
+    pushHistory();
+    const cv=c=>{ const v=c.value; if(v==null) return ""; if(typeof v==="object"&&v.richText) return v.richText.map(t=>t.text).join(""); if(v instanceof Date) return v.toISOString().slice(0,16); return String(v); };
+    const newSections=[]; const byNo={};
+    wsS.eachRow((row,rn)=>{
+      if(rn===1) return;
+      const g=i=>cv(row.getCell(i));
+      const no=g(1); if(!no) return;
+      const secTitle=g(2)||"Imported";
+      let sec=newSections.find(s=>s.title===secTitle);
+      if(!sec){ sec=newSection(secTitle); newSections.push(sec); }
+      const st=newStep(g(3));
+      st.lines=parseLines(g(4)); if(!st.lines.length) st.lines=[""]; st.duration=parseDur(g(7)); st.parallel=g(8);
+      st.ppe=g(9).split(";").map(s=>s.trim()).filter(Boolean);
+      st.warnings=g(10).split(" | ").map(s=>{ const i=s.indexOf(": "); return i>0?{type:s.slice(0,i),text:s.slice(i+2)}:null; }).filter(Boolean);
+      st.qc={criteria:g(11),result:g(12),remarks:g(13),images:[]};
+      st.exec.performedBy=g(14); st.exec.start=g(15); st.exec.end=g(16);
+      st.exec.opSign=parseSig(g(17)); st.exec.verifiedBy=g(18); st.exec.verSign=parseSig(g(19));
+      sec.steps.push(st); byNo[no]={step:st,row:row.number};
+    });
+    const addRows=(name,fn)=>{ const ws=wb.getWorksheet(name); if(!ws) return;
+      ws.eachRow((row,rn)=>{ if(rn===1) return; const g=i=>cv(row.getCell(i));
+        const rec=byNo[g(1)]; if(rec) fn(rec.step,g,row.number); }); };
+    addRows("Parts",(st,g)=>st.parts.push({type:g(2)||"Part",name:g(3),pn:g(4),qty:g(5),link:g(6)}));
+    addRows("Tools",(st,g)=>st.tools.push({type:g(2)||"Tool",name:g(3),spec:g(4),link:g(5)}));
+    addRows("Specs",(st,g)=>st.specs.push({item:g(2),value:g(3),cure:g(4)}));
+    // images on Steps sheet
+    (wsS.getImages()||[]).forEach(im=>{
+      const media=wb.model.media[+im.imageId] || wb.model.media.find(m=>m.index==im.imageId);
+      if(!media) return;
+      const rowNum=Math.floor(im.range.tl.nativeRow)+1;
+      const colNum=Math.round(im.range.tl.nativeCol)+1;
+      const rec=Object.values(byNo).find(r=>r.row===rowNum); if(!rec) return;
+      const data=bufToDataURL(media.buffer, media.extension);
+      if(colNum>=COL_PHOTO) rec.step.images.real={data,caption:""};
+      else rec.step.images.cad={data,caption:""};
+    });
+    const wsX=wb.getWorksheet("Extra Images");
+    if(wsX){
+      const rowMap={};
+      wsX.eachRow((row,rn)=>{ if(rn===1) return;
+        const no=cv(row.getCell(1)); const cap=cv(row.getCell(2));
+        if(byNo[no]) rowMap[row.number]={step:byNo[no].step,cap}; });
+      (wsX.getImages()||[]).forEach(im=>{
+        const media=wb.model.media[+im.imageId] || wb.model.media.find(m=>m.index==im.imageId);
+        if(!media) return;
+        const rec=rowMap[Math.floor(im.range.tl.nativeRow)+1]; if(!rec) return;
+        const data=bufToDataURL(media.buffer,media.extension);
+        if((rec.cap||"").startsWith("QC: ")) rec.step.qc.images.push({data,caption:rec.cap.slice(4)});
+        else rec.step.images.extra.push({data,caption:rec.cap});
+      });
+    }
+    const wsD=wb.getWorksheet("Document");
+    if(wsD){ const md={}; wsD.eachRow(r=>{ md[cv(r.getCell(1))]=cv(r.getCell(2)); });
+      Object.assign(state.meta,{title:md["Document Title"]??state.meta.title, subtitle:md["Subtitle"]??state.meta.subtitle,
+        docNo:md["Document No."]??state.meta.docNo, rev:md["Revision"]??state.meta.rev, date:md["Date"]??state.meta.date,
+        program:md["Program"]??state.meta.program, site:md["Site"]??state.meta.site,
+        preparedBy:md["Prepared By"]??state.meta.preparedBy, reviewedBy:md["Reviewed By"]??state.meta.reviewedBy,
+        approvedBy:md["Approved By"]??state.meta.approvedBy, scope:md["Scope"]??state.meta.scope,
+        generalNotes:md["General Notes"]??state.meta.generalNotes,
+        company:md["Company"]??state.meta.company, footerText:md["Footer Text"]??state.meta.footerText,
+        confidential:md["Confidentiality"]??state.meta.confidential});
+      if(md["Custom PPE"]) state.customPPE=md["Custom PPE"].split(";").map(s=>s.trim()).filter(Boolean);
+    }
+    if(!newSections.length) throw new Error("No steps found in the workbook.");
+    state.sections=newSections; migrate(state); selectDoc(); flash("Excel imported: "+Object.keys(byNo).length+" steps");
+  }catch(e){ alert("Excel import failed: "+e.message); }
+  inp.value="";
+}
+
+/* ================= PRINT / PDF ================= */
+const PAGED_URLS = [
+  "https://cdnjs.cloudflare.com/ajax/libs/pagedjs/0.4.3/paged.min.js",
+  "https://cdn.jsdelivr.net/npm/pagedjs@0.4.3/dist/paged.min.js",
+  "https://unpkg.com/pagedjs@0.4.3/dist/paged.min.js"
+];
+function pagedNS(){
+  if(window.Paged && window.Paged.Previewer) return window.Paged;
+  if(window.PagedModule && window.PagedModule.Previewer) return window.PagedModule;
+  return null;
+}
+function loadPaged(){
+  if(pagedNS()) return Promise.resolve();
+  return PAGED_URLS.reduce((p,url)=>p.catch(()=>new Promise((res,rej)=>{
+    const s=document.createElement("script"); s.src=url;
+    s.onload=()=>pagedNS()?res():rej(new Error("bad load"));
+    s.onerror=()=>rej(new Error("load failed"));
+    document.head.appendChild(s);
+  })), Promise.reject());
+}
+function cssStr(s){ return String(s||"").replace(/\\/g,"").replace(/"/g,"'"); }
+function pagedCSS(){
+  const m=state.meta;
+  return `
+  @page{ size: letter; margin: 26mm 14mm 19mm 14mm;
+    @top-left{ content: ${state.meta.logo ? "element(pghead)" : `"${cssStr(m.company)}"`}; vertical-align: middle; font-family: Arial, sans-serif; font-size: 10px; font-weight: bold; color: #1d1d1f; }
+    @top-right{ content: "${cssStr(m.docNo)}  Rev ${cssStr(m.rev)}"; font-family: Arial, sans-serif; font-size: 9.5px; color: #56606a; vertical-align: middle; }
+    @bottom-left{ content: "${cssStr(m.title)}"; font-family: Arial, sans-serif; font-size: 9px; color: #66707a; }
+    @bottom-center{ content: "${cssStr(m.footerText)}"; font-family: Arial, sans-serif; font-size: 9px; color: #66707a; }
+    @bottom-right{ content: "Page " counter(page) " of " counter(pages); font-family: Arial, sans-serif; font-size: 9px; color: #56606a; }
+  }
+  @page:first{ margin-top: 14mm;
+    @top-left{ content: none; } @top-right{ content: none; }
+    @bottom-left{ content: none; } @bottom-center{ content: none; } @bottom-right{ content: none; }
+  }
+  .pghead{ position: running(pghead); }
+  .pghead img{ height: 22px; }
+  .pagebreak{ break-before: page; }
+  .p-sect, .p-h2, .p-step-h{ break-after: avoid; }
+  .p-fig, .p-warn, .p-qc, .p-exec, .p-sig, .ptab tr{ break-inside: avoid; }
+  `;
+}
+let pagedBusy=false;
+async function showPreview(){
+  if(pagedBusy) return;
+  buildPrint();
+  document.body.classList.add("preview");
+  window.scrollTo(0,0);
+  pagedBusy=true;
+  try{
+    await loadPaged();
+    $("printdoc").innerHTML="";
+    document.body.classList.add("paged");
+    $("fallbackPrintStyle").disabled=true;
+    const cssBlob=URL.createObjectURL(new Blob([pagedCSS()],{type:"text/css"}));
+    const previewer=new (pagedNS()).Previewer();
+    await previewer.preview($("printsrc").innerHTML,[cssBlob],$("printdoc"));
+    URL.revokeObjectURL(cssBlob);
+  }catch(e){
+    document.body.classList.remove("paged");
+    $("fallbackPrintStyle").disabled=false;
+    $("printdoc").innerHTML=$("printsrc").innerHTML;
+    flash("Running headers and page numbers need internet once to load the layout engine; showing the simple layout");
+  }
+  pagedBusy=false;
+}
+function hidePreview(){ document.body.classList.remove("preview","paged"); $("fallbackPrintStyle").disabled=false; }
+function pFig(img,label){
+  if(!img) return "";
+  return `<div class="p-fig"><img src="${img.data}"><div class="cap">${label}${img.caption?": "+esc(img.caption):""}</div></div>`;
+}
+function buildPrint(){
+  const m=state.meta;
+  const sig = r => m.sigs&&m.sigs[r] ? `<span class="covsig">${esc(m.sigs[r].name)}</span>` : "";
+  const sigDate = r => m.sigs&&m.sigs[r] ? esc((m.sigs[r].time||"").split(",")[0]) : "";
+  let h=`
+  ${m.logo?`<div class="pghead"><img src="${m.logo}"></div>`:""}
+  <div class="p-cover">
+    ${m.logo?`<img class="plogo" src="${m.logo}">`:(m.company?`<div style="font-size:24px;font-weight:800;letter-spacing:.04em;color:#1d1d1f">${esc(m.company)}</div>`:"")}
+    <div class="rule"></div>
+    <h1>${esc(m.title)}</h1>
+    <div class="subt">${esc(m.subtitle)}</div>
+    <table class="ptab" style="max-width:430px">
+      <tr><th style="width:40%">Document No.</th><td>${esc(m.docNo)}</td></tr>
+      <tr><th>Revision</th><td>${esc(m.rev)}</td></tr>
+      <tr><th>Date</th><td>${esc(m.date)}</td></tr>
+      <tr><th>Program</th><td>${esc(m.program)}</td></tr>
+      <tr><th>Assembly Site</th><td>${esc(m.site)}</td></tr>
+    </table>
+    <table class="ptab" style="max-width:560px;margin-top:26px">
+      <tr><th></th><th>Name</th><th style="width:170px">Signature</th><th style="width:100px">Date</th></tr>
+      <tr><th>Prepared by</th><td>${esc(m.preparedBy)}</td><td>${sig("prepared")}</td><td>${sigDate("prepared")}</td></tr>
+      <tr><th>Reviewed by</th><td>${esc(m.reviewedBy)}</td><td>${sig("reviewed")}</td><td>${sigDate("reviewed")}</td></tr>
+      <tr><th>Approved by</th><td>${esc(m.approvedBy)}</td><td>${sig("approved")}</td><td>${sigDate("approved")}</td></tr>
+    </table>
+    ${m.confidential?`<div class="p-conf">${esc(m.confidential)}</div>`:""}
+  </div>
+
+  <div class="p-h2 pagebreak">Revision History</div>
+  <table class="ptab"><tr><th style="width:60px">Rev</th><th style="width:110px">Date</th><th>Description of Change</th><th style="width:150px">Author</th></tr>
+    ${state.revHistory.map(r=>`<tr><td>${esc(r.rev)}</td><td>${esc(r.date)}</td><td>${esc(r.desc)}</td><td>${esc(r.author)}</td></tr>`).join("")}</table>
+
+  <div class="p-h2">Scope</div><div class="p-desc">${esc(m.scope)}</div>
+  <div class="p-h2">General Notes, Safety and Handling</div><div class="p-desc">${esc(m.generalNotes)}</div>
+
+  <div class="p-h2">Table of Contents</div>
+  <table class="ptab">${state.sections.map((sc,si)=>
+    `<tr><td colspan="2" style="font-weight:800;background:#f2f4f6">${si+1}&nbsp;&nbsp;${esc(sc.title)}</td></tr>`+
+    sc.steps.map(st=>`<tr><td style="width:70px">${stepNo(sc,st)}</td><td>${esc(st.title)}</td></tr>`).join("")).join("")}
+  </table>`;
+
+  state.sections.forEach((sc,si)=>{
+    if(!sc.steps.length) return;
+    h+=`<div class="p-sect pagebreak">SECTION ${si+1}: ${esc(sc.title).toUpperCase()}</div>`;
+    sc.steps.forEach(st=>{
+      const no=stepNo(sc,st); const ex=st.exec;
+      h+=`<div class="p-step">
+        <div class="p-step-h"><span class="n">STEP ${no}</span><span class="t">${esc(st.title)}</span>
+          ${durText(st)?`<span class="d">Est. ${esc(durText(st))}</span>`:""}</div>
+        <div class="p-step-b">
+          ${st.parallel?`<div class="p-meta"><b>PARALLEL ACTIVITY:</b> ${esc(st.parallel)}</div>`:""}
+          ${st.ppe.length?`<div class="p-meta"><b>PPE:</b> ${st.ppe.map(esc).join(" &middot; ")}</div>`:""}
+          ${st.warnings.filter(w=>w.text).map(w=>`<div class="p-warn ${w.type}"><b>${w.type}:</b> ${esc(w.text)}</div>`).join("")}
+          ${instrText(st)?`<div class="p-sub">Procedure</div><div class="p-desc">${esc(instrText(st))}</div>`:""}
+          ${(st.images.cad||st.images.real)?`<div class="p-imgs ${(st.images.cad&&st.images.real)?"":"one"}">
+            ${pFig(st.images.cad,"Figure "+no+"-A (CAD)")}${pFig(st.images.real,"Figure "+no+"-B (As-Built)")}</div>`:""}
+          ${st.images.extra.length?`<div class="p-imgs">${st.images.extra.map((im,i)=>pFig(im,"Figure "+no+"-"+String.fromCharCode(67+i))).join("")}</div>`:""}
+          ${st.parts.length?`<div class="p-sub">Parts and Fasteners</div>
+            <table class="ptab"><tr><th>Part Name</th><th style="width:190px">Part No.</th><th style="width:55px">Qty</th></tr>
+            ${st.parts.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.pn)}</td><td>${esc(p.qty)}</td></tr>`).join("")}</table>`:""}
+          ${st.tools.length?`<div class="p-sub">Tools and Consumables</div>
+            <table class="ptab"><tr><th style="width:220px">Tool / Consumable</th><th>Spec / ID / Cal Status</th></tr>
+            ${st.tools.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.spec)}</td></tr>`).join("")}</table>`:""}
+          ${st.specs.length?`<div class="p-sub">Torque, Adhesive and Process Specs</div>
+            <table class="ptab"><tr><th style="width:200px">Item</th><th style="width:220px">Value / Material</th><th>Pattern / Mix / Cure</th></tr>
+            ${st.specs.map(s=>`<tr><td>${esc(s.item)}</td><td>${esc(s.value)}</td><td>${esc(s.cure)}</td></tr>`).join("")}</table>`:""}
+          ${(st.qc.criteria||st.qc.result||st.qc.images.length)?`<div class="p-qc"><div class="p-sub" style="margin-top:0">QC Checkpoint</div>
+            ${st.qc.criteria?`<div class="p-desc" style="margin:2px 0">${esc(st.qc.criteria)}</div>`:""}
+            <div>Result: <span class="r">${esc(st.qc.result||"-")}</span>${st.qc.remarks?` &nbsp;&middot;&nbsp; Remarks: ${esc(st.qc.remarks)}`:""}</div>
+            ${st.qc.images.length?`<div class="p-imgs" style="margin-bottom:0">${st.qc.images.map((im,i)=>pFig(im,"QC Figure "+no+"-"+(i+1))).join("")}</div>`:""}</div>`:""}
+          <div class="p-exec">
+            <div class="p-sig"><div class="lab">Performed by ${ex.start||ex.end?`&nbsp;(${fmtDT(ex.start)} to ${fmtDT(ex.end)})`:""}</div>
+              <div class="scr">${ex.opSign?esc(ex.opSign.name):""}</div>
+              <div class="tm">${ex.opSign?"Digitally signed "+esc(ex.opSign.time):(ex.performedBy?esc(ex.performedBy)+", signature pending":"Signature / date")}</div></div>
+            <div class="p-sig"><div class="lab">Verified by</div>
+              <div class="scr">${ex.verSign?esc(ex.verSign.name):""}</div>
+              <div class="tm">${ex.verSign?"Digitally signed "+esc(ex.verSign.time):(ex.verifiedBy?esc(ex.verifiedBy)+", signature pending":"Signature / date")}</div></div>
+          </div>
+        </div></div>`;
+    });
+  });
+
+  h+=`<div class="p-h2 pagebreak">Execution Sign-off Summary</div>
+  <table class="ptab"><tr><th style="width:55px">Step</th><th>Title</th><th style="width:110px">Performed By</th><th style="width:120px">Start</th><th style="width:120px">End</th><th style="width:60px">QC</th><th style="width:110px">Verified By</th></tr>
+  ${state.sections.map(sc=>sc.steps.map(st=>`<tr><td>${stepNo(sc,st)}</td><td>${esc(st.title)}</td>
+    <td>${st.exec.opSign?esc(st.exec.opSign.name)+" &#10003;":esc(st.exec.performedBy)}</td>
+    <td>${fmtDT(st.exec.start)}</td><td>${fmtDT(st.exec.end)}</td>
+    <td>${esc(st.qc.result||"-")}</td>
+    <td>${st.exec.verSign?esc(st.exec.verSign.name)+" &#10003;":esc(st.exec.verifiedBy)}</td></tr>`).join("")).join("")}</table>`;
+
+  const bom=bomCollect();
+  if(bom.length){
+    h+=`<div class="p-h2 pagebreak">Appendix A: Consolidated Bill of Materials</div>`;
+    BOM_ORDER.forEach(cat=>{
+      const list=bom.filter(g=>(BOM_ORDER.includes(g.type)?g.type:"Other")===cat);
+      if(!list.length) return;
+      h+=`<div class="p-sub" style="font-size:12px">${cat}s</div>
+      <table class="ptab"><tr><th>Name</th><th style="width:170px">Part No. / Spec</th><th style="width:70px">Total Qty</th><th style="width:150px">Used in Steps</th></tr>
+      ${list.map(g=>`<tr><td>${esc(g.name)}${g.link?`<div style="font-size:9.5px;color:#567">${esc(g.link)}</div>`:""}</td><td>${esc(g.pn)}</td><td>${esc(String(bomQty(g)))}</td><td>${esc(bomUses(g))}</td></tr>`).join("")}</table>`;
+    });
+  }
+  h+=`<div class="p-foot"><span>${esc(m.docNo)} Rev ${esc(m.rev)}: ${esc(m.title)}</span><span>${esc(m.footerText)}</span></div>`;
+
+  $("printsrc").innerHTML=h;
+}
+
+/* ================= CONTEXT MENU: duplicate / delete ================= */
+function openCtx(ev, kind, sectId, stepId){
+  if(ev.target.tagName==="INPUT"||ev.target.tagName==="TEXTAREA") return;
+  ev.preventDefault(); ev.stopPropagation();
+  const c=$("ctx");
+  c.innerHTML = kind==="step"
+    ? `<button onclick="ctxDup('step','${sectId}','${stepId}')">Duplicate step</button>
+       <button class="danger" onclick="ctxDel('step','${sectId}','${stepId}')">Delete step</button>`
+    : `<button onclick="ctxDup('sect','${sectId}')">Duplicate section</button>
+       <button class="danger" onclick="ctxDel('sect','${sectId}')">Delete section</button>`;
+  c.style.display="block";
+  c.style.left=Math.min(ev.clientX, innerWidth-210)+"px";
+  c.style.top=Math.min(ev.clientY, innerHeight-110)+"px";
+}
+function closeCtx(){ $("ctx").style.display="none"; }
+document.addEventListener("click", closeCtx);
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeCtx(); });
+function freshCopyStep(st){
+  const cp = (typeof structuredClone==="function") ? structuredClone(st) : JSON.parse(JSON.stringify(st));
+  cp.id=nid();
+  cp.exec={performedBy:"",start:"",end:"",opSign:null,verifiedBy:"",verSign:null};
+  cp.qc.result=""; cp.qc.remarks="";
+  return cp;
+}
+function ctxDup(kind, sectId, stepId){
+  closeCtx(); pushHistory();
+  if(kind==="step"){
+    const sc=findSect(sectId);
+    const i=sc.steps.findIndex(s=>s.id===stepId);
+    const cp=freshCopyStep(sc.steps[i]);
+    cp.title+=" (Copy)";
+    sc.steps.splice(i+1,0,cp);
+    selectStep(sectId, cp.id);
+  }else{
+    const i=state.sections.findIndex(s=>s.id===sectId);
+    const src=state.sections[i];
+    const cp=newSection(src.title+" (Copy)");
+    cp.steps=src.steps.map(freshCopyStep);
+    state.sections.splice(i+1,0,cp);
+    renderAll();
+  }
+  flash("Duplicated (execution records and QC results are cleared on the copy)");
+}
+function ctxDel(kind, sectId, stepId){
+  closeCtx();
+  if(kind==="step"){ sel={type:"step",sectId,stepId}; delStep(); }
+  else delSection(sectId);
+}
+
+/* ================= INIT ================= */
+$("ver").textContent = "v"+APP_VERSION+" ("+APP_DATE+")";
+migrate(state);
+renderAll();
+</script>
+</body>
+</html>
